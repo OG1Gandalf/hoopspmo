@@ -3,9 +3,11 @@ import { loginAs } from "./helpers/auth";
 import { USERS } from "../fixtures/users";
 
 test.describe("@smoke auth & routes", () => {
-  test("login page renders Continue with Google", async ({ page }) => {
+  test("login page renders email/password form", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByRole("button", { name: /Continue with Google/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Create account/i })).toBeVisible();
+    await expect(page.getByLabel(/email/i)).toBeVisible();
+    await expect(page.getByLabel(/password/i)).toBeVisible();
     await expect(page.getByRole("link", { name: /Privacy Policy/i })).toBeVisible();
   });
 

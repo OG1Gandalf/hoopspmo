@@ -1509,6 +1509,10 @@ export type Database = {
         Args: { p_auth_user: string; p_mode: string; p_is_admin: boolean }
         Returns: Json
       }
+      register_with_email: {
+        Args: { p_email: string; p_password: string }
+        Returns: Json
+      }
       anonymise_profile: {
         Args: { p_profile: string }
         Returns: undefined | null

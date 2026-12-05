@@ -204,7 +204,7 @@ export function ProfilePage({
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span>{profile.email}</span>
               <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide">
-                Signed in with Google
+                Signed in with email
               </span>
             </p>
             <p className="text-xs text-muted-foreground">

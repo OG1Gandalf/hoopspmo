@@ -12,8 +12,9 @@ function emailVerified(user: User): boolean {
     const data = identity.identity_data as Record<string, unknown> | undefined;
     if (data?.email_verified === true || data?.email_verified === "true") return true;
   }
-  // Google OAuth via Supabase usually marks the user confirmed.
-  return Boolean(user.app_metadata?.provider === "google" && user.email);
+  // Confirmed email/password or Google OAuth users are treated as verified.
+  const provider = user.app_metadata?.provider;
+  return Boolean(user.email && (provider === "email" || provider === "google"));
 }
 
 export type AdmitOutcome =
