@@ -1,0 +1,215 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --color-todo: var(--status-todo);
+  --color-progress: var(--status-progress);
+  --color-review: var(--status-review);
+  --color-done: var(--status-done);
+  --color-overdue: var(--overdue);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-hot: var(--hot);
+  --color-hot-foreground: var(--hot-foreground);
+  --color-soon: var(--soon);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* "Ticket dashboard" look: cool grey canvas, white cards, periwinkle accent,
+   near-black primary buttons, one hot orange for urgent things. */
+:root {
+  --background: oklch(0.94 0.006 260);        /* #E9ECF0 canvas */
+  --foreground: oklch(0.21 0.02 270);         /* ink */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 270);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 270);
+  --primary: oklch(0.67 0.155 275);           /* periwinkle #7B8AF4 */
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.035 275);
+  --secondary-foreground: oklch(0.42 0.14 275);
+  --muted: oklch(0.962 0.004 260);            /* panel grey */
+  --muted-foreground: oklch(0.52 0.02 265);
+  --accent: oklch(0.945 0.03 275);
+  --accent-foreground: oklch(0.38 0.14 275);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.915 0.006 260);
+  --input: oklch(0.89 0.008 260);
+  --ring: oklch(0.67 0.155 275);
+  --chart-1: oklch(0.67 0.155 275);
+  --chart-2: oklch(0.746 0.14 232);
+  --chart-3: oklch(0.795 0.165 75);
+  --chart-4: oklch(0.65 0.22 36);
+  --chart-5: oklch(0.723 0.19 149);
+  --radius: 0.875rem;
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.21 0.02 270);
+  --sidebar-primary: oklch(0.67 0.155 275);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.945 0.03 275);
+  --sidebar-accent-foreground: oklch(0.38 0.14 275);
+  --sidebar-border: oklch(0.915 0.006 260);
+  --sidebar-ring: oklch(0.67 0.155 275);
+
+  /* Dark "ink" used by main call-to-action buttons */
+  --ink: oklch(0.2 0.02 270);                 /* #14161F */
+  --ink-foreground: oklch(0.99 0 0);
+  /* Hot accent (like the "Cheapest" chip): urgent things */
+  --hot: oklch(0.65 0.22 36);                 /* #F04E1F */
+  --hot-foreground: oklch(0.99 0 0);
+
+  /* Workflow categories */
+  --status-todo: oklch(0.7 0.15 232);
+  --status-progress: oklch(0.76 0.16 75);
+  --status-review: oklch(0.67 0.155 275);
+  --status-done: oklch(0.66 0.19 149);
+  /* Urgency: readable at a glance */
+  --overdue: oklch(0.58 0.23 30);
+  --soon: oklch(0.6 0.17 55);
+}
+
+.dark {
+  --background: oklch(0.17 0.012 265);
+  --foreground: oklch(0.96 0.005 270);
+  --card: oklch(0.225 0.014 265);
+  --card-foreground: oklch(0.96 0.005 270);
+  --popover: oklch(0.25 0.015 265);
+  --popover-foreground: oklch(0.96 0.005 270);
+  --primary: oklch(0.74 0.13 275);
+  --primary-foreground: oklch(0.16 0.03 270);
+  --secondary: oklch(0.3 0.04 275);
+  --secondary-foreground: oklch(0.93 0.03 275);
+  --muted: oklch(0.255 0.013 265);
+  --muted-foreground: oklch(0.74 0.015 265);
+  --accent: oklch(0.31 0.045 275);
+  --accent-foreground: oklch(0.95 0.02 275);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.74 0.13 275);
+  --chart-1: oklch(0.74 0.13 275);
+  --chart-2: oklch(0.8 0.12 220);
+  --chart-3: oklch(0.85 0.15 85);
+  --chart-4: oklch(0.72 0.19 38);
+  --chart-5: oklch(0.82 0.18 150);
+  --sidebar: oklch(0.2 0.013 265);
+  --sidebar-foreground: oklch(0.96 0.005 270);
+  --sidebar-primary: oklch(0.74 0.13 275);
+  --sidebar-primary-foreground: oklch(0.16 0.03 270);
+  --sidebar-accent: oklch(0.31 0.045 275);
+  --sidebar-accent-foreground: oklch(0.95 0.02 275);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.74 0.13 275);
+
+  --ink: oklch(0.96 0.005 270);
+  --ink-foreground: oklch(0.2 0.02 270);
+  --hot: oklch(0.7 0.19 38);
+  --hot-foreground: oklch(0.16 0.03 270);
+
+  --status-todo: oklch(0.8 0.13 225);
+  --status-progress: oklch(0.85 0.15 85);
+  --status-review: oklch(0.76 0.13 275);
+  --status-done: oklch(0.8 0.18 150);
+  --overdue: oklch(0.72 0.19 28);
+  --soon: oklch(0.8 0.15 65);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* Kept as a no-op so older markup doesn't break; the canvas is now a flat cool grey. */
+.bg-blobs { background-image: none; }
+
+/* Respect users who prefer less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Rich text (Tiptap) ---- */
+.tiptap-content { font-size: 0.9rem; line-height: 1.55; }
+.tiptap-content > * + * { margin-top: 0.5rem; }
+.tiptap-content h2 { font-size: 1.1rem; font-weight: 800; }
+.tiptap-content h3 { font-size: 0.98rem; font-weight: 800; margin-top: 0.9rem; }
+.tiptap-content ul:not([data-type="taskList"]) { list-style: disc; padding-left: 1.25rem; }
+.tiptap-content ol { list-style: decimal; padding-left: 1.25rem; }
+.tiptap-content a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.tiptap-content code { background: var(--muted); border-radius: 0.375rem; padding: 0.1rem 0.3rem; font-size: 0.85em; }
+.tiptap-content blockquote { border-left: 3px solid var(--border); padding-left: 0.75rem; color: var(--muted-foreground); }
+.tiptap-content img { max-width: 100%; height: auto; }
+.tiptap-content ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+.tiptap-content ul[data-type="taskList"] li { display: flex; gap: 0.5rem; align-items: flex-start; }
+.tiptap-content ul[data-type="taskList"] li > label { margin-top: 0.2rem; }
+.tiptap-content ul[data-type="taskList"] li > div { flex: 1; }
+.tiptap-content ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted-foreground); text-decoration: line-through; }
+.tiptap-content .mention { background: color-mix(in oklab, var(--primary) 14%, transparent); color: var(--primary); border-radius: 0.4rem; padding: 0.05rem 0.3rem; font-weight: 700; }
+.tiptap-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted-foreground);
+  float: left; height: 0; pointer-events: none;
+}
+
+/* ---- Print (client calendar, weekly report) ---- */
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff !important; color: #111 !important; }
+  [data-sonner-toaster], [data-print-hide] { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
