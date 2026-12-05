@@ -21,13 +21,18 @@ export function SetupScreen({ kind, detail }: Props) {
             {kind === "env" ? (
               <ol className="list-decimal space-y-2 pl-5">
                 <li>
-                  Copy <code className="rounded bg-muted px-1.5 py-0.5">.env.example</code> to{" "}
+                  Locally: copy <code className="rounded bg-muted px-1.5 py-0.5">.env.example</code> to{" "}
                   <code className="rounded bg-muted px-1.5 py-0.5">.env.local</code>.
                 </li>
                 <li>
-                  Paste your Supabase <strong>Project URL</strong> and <strong>anon key</strong> (Project Settings → API).
+                  On Vercel: set <code className="rounded bg-muted px-1.5 py-0.5">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
+                  <code className="rounded bg-muted px-1.5 py-0.5">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in Project
+                  Settings → Environment Variables, then redeploy.
                 </li>
-                <li>Restart the dev server.</li>
+                <li>
+                  Paste your Supabase <strong>Project URL</strong> and <strong>anon / publishable key</strong>{" "}
+                  (Project Settings → API).
+                </li>
               </ol>
             ) : (
               <ol className="list-decimal space-y-2 pl-5">

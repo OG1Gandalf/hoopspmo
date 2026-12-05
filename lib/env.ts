@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/public-env";
 
 const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
@@ -13,12 +14,11 @@ export type AuthMode = "invite_only" | "open";
 /**
  * Returns the validated public env, or null when it's missing/invalid so the
  * app can show a friendly setup screen instead of crashing.
- * (NEXT_PUBLIC_ vars must be referenced literally so Next can inline them.)
  */
 export function getPublicEnv(): PublicEnv | null {
   const parsed = publicEnvSchema.safeParse({
-    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SUPABASE_URL: SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: SUPABASE_ANON_KEY,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || undefined,
   });
   return parsed.success ? parsed.data : null;

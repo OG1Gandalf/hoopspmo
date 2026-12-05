@@ -1,8 +1,12 @@
 import type { NextConfig } from "next";
 
-const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host
-  : "*.supabase.co";
+const supabaseUrl =
+  process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+  "https://zomfvmnuujqxwwtumfss.supabase.co";
+const supabaseAnonKey =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+  "sb_publishable_Ca6jcqbmVxbvMHO2ZIbjvA_IF7GyL9V";
+const supabaseHost = new URL(supabaseUrl).host;
 
 const csp = [
   "default-src 'self'",
@@ -18,6 +22,10 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: supabaseAnonKey,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

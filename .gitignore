@@ -44,6 +44,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# keep the templates
+# keep the templates + public production client env (no service role)
 !.env.example
 !.env.test.example
+!.env.production

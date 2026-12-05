@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { SetupScreen } from "@/components/fun/setup-screen";
 import { ProfilePage } from "@/components/profile/profile-page";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SetupError } from "@/lib/queries/errors";
 import { fetchOwnProfile } from "@/lib/queries/profile";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -17,14 +20,23 @@ export default function Page() {
 }
 
 async function ProfileLoader() {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  await connection();
 
-  const profile = await fetchOwnProfile(supabase, user.id);
-  if (!profile) redirect("/onboarding");
+  try {
+    const supabase = await createServerSupabase();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) redirect("/login");
 
-  return <ProfilePage profile={profile} lastSignInAt={user.last_sign_in_at ?? null} />;
+    const profile = await fetchOwnProfile(supabase, user.id);
+    if (!profile) redirect("/onboarding");
+
+    return <ProfilePage profile={profile} lastSignInAt={user.last_sign_in_at ?? null} />;
+  } catch (error) {
+    if (error instanceof SetupError) {
+      return <SetupScreen kind={error.kind} detail={error.message} />;
+    }
+    throw error;
+  }
 }

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { SetupError } from "@/lib/queries/errors";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export type SessionProfile = {
@@ -18,7 +19,13 @@ export type SessionProfile = {
 
 /** Validated auth user + linked profile for this request. */
 export const getSessionProfile = cache(async (): Promise<SessionProfile | null> => {
-  const supabase = await createServerSupabase();
+  let supabase;
+  try {
+    supabase = await createServerSupabase();
+  } catch (error) {
+    if (error instanceof SetupError) return null;
+    throw error;
+  }
   const {
     data: { user },
   } = await supabase.auth.getUser();
