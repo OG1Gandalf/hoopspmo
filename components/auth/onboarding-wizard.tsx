@@ -229,7 +229,7 @@ export function OnboardingWizard({ profile }: { profile: OnboardingProfile }) {
                     () => saveOnboardingStep({ step: 3, finish: true }),
                     () => {
                       void confettiBurst();
-                      router.replace("/home");
+                      router.replace("/profile");
                       router.refresh();
                     },
                   )

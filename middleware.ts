@@ -25,10 +25,10 @@ export async function middleware(request: NextRequest) {
   }
 
   if (user && (pathname === "/login" || pathname === "/")) {
-    const home = request.nextUrl.clone();
-    home.pathname = "/home";
-    home.search = "";
-    return NextResponse.redirect(home);
+    const dest = request.nextUrl.clone();
+    dest.pathname = "/profile";
+    dest.search = "";
+    return NextResponse.redirect(dest);
   }
 
   // Incomplete onboarding — keep people on /onboarding until finished.

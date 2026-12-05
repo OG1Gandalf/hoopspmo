@@ -14,7 +14,7 @@ export default function LoginPage({
   searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   return (
-    <Suspense fallback={<LoginShell next="/home" error={null} />}>
+    <Suspense fallback={<LoginShell next="/profile" error={null} />}>
       <LoginContent searchParams={searchParams} />
     </Suspense>
   );

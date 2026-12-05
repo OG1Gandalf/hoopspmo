@@ -2,7 +2,7 @@
  * Only allow same-origin relative paths after login.
  * Rejects protocol-relative (//evil.com) and backslash tricks.
  */
-export function safeNextPath(next: string | null | undefined, fallback = "/home"): string {
+export function safeNextPath(next: string | null | undefined, fallback = "/profile"): string {
   if (!next) return fallback;
   const trimmed = next.trim();
   if (!trimmed.startsWith("/")) return fallback;
@@ -17,6 +17,8 @@ export const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   cancelled: "Sign-in was cancelled — try again",
   expired: "That link expired — please sign in again",
   provider: "Google sign-in failed — try again",
+  google_disabled:
+    "Google sign-in isn’t enabled yet in Supabase. Open Authentication → Providers → Google, turn it on, and paste your Google Client ID and Secret.",
   access: "You're not on the crew yet",
   unverified: "That Google account's email isn't verified",
   exchange: "Sign-in didn't finish — please try again",

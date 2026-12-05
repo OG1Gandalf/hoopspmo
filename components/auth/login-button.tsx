@@ -37,17 +37,22 @@ export function LoginButton({ next }: { next: string }) {
     setBusy(true);
     try {
       const site = typeof window !== "undefined" ? window.location.origin : getSiteUrl();
-      const { error } = await getBrowserSupabase().auth.signInWithOAuth({
+      const { data, error } = await getBrowserSupabase().auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${site}/auth/callback?next=${encodeURIComponent(next)}`,
+          redirectTo: `${site}/auth/callback?next=${encodeURIComponent(next || "/profile")}`,
           queryParams: { prompt: "select_account", access_type: "online" },
           scopes: "openid email profile",
         },
       });
       if (error) {
         setBusy(false);
-        window.location.href = `/login?error=provider&next=${encodeURIComponent(next)}`;
+        const notEnabled = /not enabled|unsupported provider/i.test(error.message);
+        window.location.href = `/login?error=${notEnabled ? "google_disabled" : "provider"}&next=${encodeURIComponent(next || "/profile")}`;
+        return;
+      }
+      if (data?.url) {
+        window.location.href = data.url;
       }
     } catch {
       setBusy(false);
