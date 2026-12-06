@@ -65,13 +65,13 @@ export async function admitSignedInUser(user: User): Promise<AdmitOutcome> {
   const workspaceExists = (wsRes.data?.length ?? 0) > 0;
 
   let hasPendingInvite = false;
-  if (email && workspaceExists) {
+  if (email) {
     const invite = await service
       .from("workspace_invites")
       .select("id")
-      .eq("workspace_id", wsRes.data![0].id)
       .ilike("email", email)
       .is("accepted_at", null)
+      .limit(1)
       .maybeSingle();
     hasPendingInvite = Boolean(invite.data);
   }

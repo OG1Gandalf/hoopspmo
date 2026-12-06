@@ -2,6 +2,58 @@
 
 Log format (QA prompt). Newest at the top.
 
+Full negative QA catalogue + UX/perf audit: see Cursor canvas `hoops-negative-qa.canvas.tsx`.
+
+### BUG-012 · S2 · Perf · TipTap / full task list on every authenticated page
+- Found by: Mobile perf explore
+- Fix: Dynamic-import TaskDrawer / CommandPalette / XpFloater; defer `useTasks` until palette open or timer running; onboarding cookie skips middleware profile RTT; `app/(app)/loading.tsx`
+- Status: FIXED
+
+### BUG-010 · S2 · Perf · Team page client query storm on mobile
+- Found by: Negative QA / mobile load review
+- Fix: Seed members from shell identity; pause timer/badge polls in background; admin-only invites query
+- Status: FIXED
+
+### BUG-009 · S2 · Perf · App layout sequential shell waterfall
+- Found by: Negative QA
+- Fix: `Promise.all([getWorkspaceAndTeam(), getSessionProfile()])` in `app/(app)/layout.tsx`
+- Status: FIXED
+
+### BUG-008 · S2 · Perf · Middleware double profile select
+- Found by: Negative QA
+- Fix: Single profile fetch + `hoops_onboarding` cookie fast-path in `middleware.ts`
+- Status: FIXED
+
+### BUG-007 · S2 · Invites · Invite does not notify invitee
+- Found by: Team UX review
+- Fix: Honest copy + “Copy signup link”; outbound email still Phase 6
+- Status: MITIGATED (email deferred)
+
+### BUG-006 · S2 · Team UX · Team buried under mobile More
+- Found by: User observation + nav audit
+- Fix: `Team` has `mobile: true`; Calendar moved under More
+- Status: FIXED
+
+### BUG-005 · S1 · Data · Shell picks first workspace, not membership
+- Found by: Negative QA (NEG-DATA-01)
+- Fix: `getWorkspaceAndTeam` resolves via active membership (most recently joined)
+- Status: FIXED
+
+### BUG-004 · S1 · AuthZ · Any member can invite/deactivate
+- Found by: Negative QA (NEG-TEAM-05)
+- Fix: `workspace_members.role` + `is_workspace_admin` RLS; UI gates invite/deactivate
+- Status: FIXED (requires migration `20261206120000_workspace_roles_and_membership.sql`)
+
+### BUG-003 · S2 · Team UX · Stale invite copy
+- Found by: Team page review
+- Fix: Auth-accurate invite copy on Team page; onboarding/terms provider-neutral
+- Status: FIXED
+
+### BUG-002 · S1 · Team UX · No create-team flow
+- Found by: User observation
+- Fix: Create team CTA + `create_workspace` RPC; rename for admins; register/admit join invite workspace
+- Status: FIXED
+
 ### BUG-001 · S2 · Infra · Local Supabase / Docker unavailable — smoke E2E cannot run
 - Found by: Phase 1 `npx supabase start`
 - Steps: Install supabase CLI → `npx supabase start`

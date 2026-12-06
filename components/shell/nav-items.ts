@@ -30,11 +30,11 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/projects", label: "Projects", icon: FolderKanban, tint: "text-teal-500" },
   { href: "/backlog", label: "Backlog", icon: ListTodo, tint: "text-sky-500" },
   { href: "/cycles", label: "Weekly Cycle", icon: Rocket, tint: "text-pink-500" },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays, tint: "text-emerald-500", mobile: true },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays, tint: "text-emerald-500" },
   { href: "/standups", label: "Standups", icon: MessagesSquare, tint: "text-orange-500", mobile: true },
   { href: "/time", label: "Time", icon: Timer, tint: "text-cyan-500" },
   { href: "/reports", label: "Reports", icon: ChartColumn, tint: "text-fuchsia-500" },
-  { href: "/team", label: "Team", icon: Users, tint: "text-indigo-500" },
+  { href: "/team", label: "Team", icon: Users, tint: "text-indigo-500", mobile: true },
   { href: "/activity", label: "Activity", icon: Activity, tint: "text-rose-500" },
   { href: "/settings", label: "Settings", icon: Settings, tint: "text-slate-500" },
 ];

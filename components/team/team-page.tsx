@@ -2,9 +2,9 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { Flame, Mail, Trophy, UserMinus, UserPlus } from "lucide-react";
+import { Copy, Flame, Mail, Pencil, Plus, Trophy, UserMinus, UserPlus } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { BadgeIcon } from "@/components/fun/badge-icon";
 import { useIdentity } from "@/components/identity/identity-provider";
@@ -19,8 +19,10 @@ import { useToday } from "@/lib/hooks/use-today";
 import { useLookups, useTasks } from "@/lib/hooks/use-workspace-data";
 import {
   createInvite,
+  createWorkspace,
   fetchInvites,
   fetchMembers,
+  renameWorkspace,
   revokeInvite,
   setMemberActive,
   type Member,
@@ -32,8 +34,28 @@ import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { weekRange } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils";
 
+function shellMembersFromTeam(
+  team: ReturnType<typeof useIdentity>["team"],
+): Member[] {
+  return team.map((m) => ({
+    id: m.id,
+    fullName: m.full_name,
+    avatarUrl: m.avatar_url,
+    roleTitle: m.role_title,
+    emojiStatus: m.emoji_status,
+    bio: null,
+    xp: m.xp,
+    currentStreak: m.current_streak,
+    longestStreak: m.current_streak,
+    isActive: true,
+    joinedAt: "",
+    createdAt: "",
+    role: m.member_role ?? "member",
+  }));
+}
+
 export function TeamPage() {
-  const { workspace, me } = useIdentity();
+  const { workspace, me, team, isAdmin } = useIdentity();
   const today = useToday();
   const week = weekRange(today, workspace.week_starts_on);
   const prefs = readPrefs(workspace.settings);
@@ -42,26 +64,35 @@ export function TeamPage() {
   const { openTask } = useOpenTask();
   const { badges, badgeById, byUser } = useBadges();
   const queryClient = useQueryClient();
+  const [pendingNav, startTransition] = useTransition();
+
+  const seed = useMemo(() => shellMembersFromTeam(team), [team]);
 
   const membersQuery = useQuery({
     queryKey: queryKeys.members(workspace.id),
     queryFn: () => fetchMembers(getBrowserSupabase(), workspace.id),
+    initialData: seed,
+    staleTime: 15_000,
   });
   const timersQuery = useQuery({
     queryKey: queryKeys.activeTimers(workspace.id),
     queryFn: () => fetchActiveTimers(getBrowserSupabase(), workspace.id),
     refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
   });
   const logsQuery = useQuery({
     queryKey: queryKeys.timeLogs(workspace.id, week.start, week.end),
     queryFn: () => fetchTimeLogs(getBrowserSupabase(), workspace.id, { start: week.start, end: week.end }),
+    staleTime: 60_000,
   });
   const invitesQuery = useQuery({
     queryKey: queryKeys.invites(workspace.id),
     queryFn: () => fetchInvites(getBrowserSupabase(), workspace.id),
+    enabled: isAdmin,
+    staleTime: 30_000,
   });
 
-  const members = membersQuery.data ?? [];
+  const members = membersQuery.data ?? seed;
   const active = members.filter((m) => m.isActive);
   const inactive = members.filter((m) => !m.isActive);
   const timerByUser = new Map((timersQuery.data ?? []).map((t) => [t.userId, t]));
@@ -94,11 +125,22 @@ export function TeamPage() {
 
   const [email, setEmail] = useState("");
   const [inviting, setInviting] = useState(false);
+  const [workspaceName, setWorkspaceName] = useState(workspace.name);
+  const [newWorkspaceName, setNewWorkspaceName] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  const signupUrl =
+    typeof window !== "undefined" ? `${window.location.origin}/login` : "/login";
 
   const refreshMembers = () => queryClient.invalidateQueries({ queryKey: queryKeys.members(workspace.id) });
   const refreshInvites = () => queryClient.invalidateQueries({ queryKey: queryKeys.invites(workspace.id) });
 
   const invite = async () => {
+    if (!isAdmin) {
+      toast.error("Only workspace owners and admins can invite");
+      return;
+    }
     const value = email.trim().toLowerCase();
     if (!value || !value.includes("@")) {
       toast("Enter an email address");
@@ -109,15 +151,25 @@ export function TeamPage() {
       await createInvite(getBrowserSupabase(), workspace.id, value, me?.id ?? null);
       setEmail("");
       await refreshInvites();
-      toast.success(`Invited ${value}`);
+      toast.success(`Invite saved for ${value}`, {
+        description: "Email delivery isn’t set up yet — copy the signup link and send it yourself.",
+      });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't send the invite");
+      toast.error(error instanceof Error ? error.message : "Couldn't save the invite");
     } finally {
       setInviting(false);
     }
   };
 
   const toggleActive = async (member: Member) => {
+    if (!isAdmin) {
+      toast.error("Only workspace owners and admins can change membership");
+      return;
+    }
+    if (member.id === me?.id) {
+      toast.error("You can’t deactivate yourself");
+      return;
+    }
     try {
       await setMemberActive(getBrowserSupabase(), workspace.id, member.id, !member.isActive);
       await refreshMembers();
@@ -127,7 +179,47 @@ export function TeamPage() {
     }
   };
 
-  if (membersQuery.isPending) {
+  const saveWorkspaceName = async () => {
+    if (!isAdmin) return;
+    setSavingName(true);
+    try {
+      await renameWorkspace(getBrowserSupabase(), workspace.id, workspaceName);
+      toast.success("Workspace renamed");
+      startTransition(() => {
+        window.location.reload();
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't rename");
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  const createTeam = async () => {
+    setCreating(true);
+    try {
+      await createWorkspace(getBrowserSupabase(), newWorkspaceName);
+      toast.success("Team created");
+      startTransition(() => {
+        window.location.assign("/team");
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't create the team");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const copySignupLink = async () => {
+    try {
+      await navigator.clipboard.writeText(signupUrl);
+      toast.success("Signup link copied");
+    } catch {
+      toast.error("Couldn't copy — select the link manually");
+    }
+  };
+
+  if (membersQuery.isPending && seed.length === 0) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 3 }, (_, i) => (
@@ -143,10 +235,56 @@ export function TeamPage() {
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight">Team</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {active.length} active · week of {format(parseISO(week.start), "d MMM")}
+            {workspace.name} · {active.length} active · week of {format(parseISO(week.start), "d MMM")}
           </p>
         </div>
       </header>
+
+      <section className="rounded-2xl bg-card p-4 shadow-xs">
+        <h2 className="mb-1 font-extrabold">Workspace</h2>
+        <p className="mb-3 text-xs text-muted-foreground">
+          {isAdmin
+            ? "Name this workspace, or create a new team you own."
+            : "Need a separate crew? Create a new team — you’ll be the owner."}
+        </p>
+        {isAdmin ? (
+          <form
+            className="mb-4 flex flex-wrap gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveWorkspaceName();
+            }}
+          >
+            <Input
+              value={workspaceName}
+              onChange={(e) => setWorkspaceName(e.target.value)}
+              aria-label="Workspace name"
+              className="max-w-sm"
+            />
+            <Button type="submit" variant="outline" className="rounded-xl" disabled={savingName || pendingNav}>
+              <Pencil /> Save name
+            </Button>
+          </form>
+        ) : null}
+        <form
+          className="flex flex-wrap gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void createTeam();
+          }}
+        >
+          <Input
+            value={newWorkspaceName}
+            onChange={(e) => setNewWorkspaceName(e.target.value)}
+            placeholder="New team name"
+            aria-label="New team name"
+            className="max-w-sm"
+          />
+          <Button type="submit" className="rounded-xl" disabled={creating || pendingNav}>
+            <Plus /> Create team
+          </Button>
+        </form>
+      </section>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {active.map((member) => {
@@ -167,7 +305,14 @@ export function TeamPage() {
                       <Link href={`/team/${member.id}`} className="truncate text-base font-extrabold hover:underline">
                         {member.fullName}
                       </Link>
-                      <p className="truncate text-sm text-muted-foreground">{member.roleTitle ?? "No role yet"}</p>
+                      <p className="truncate text-sm text-muted-foreground">
+                        {member.roleTitle ?? "No role yet"}
+                        {member.role !== "member" ? (
+                          <span className="ml-1 text-xs font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">
+                            · {member.role}
+                          </span>
+                        ) : null}
+                      </p>
                       {member.emojiStatus ? <p className="truncate text-xs text-muted-foreground">{member.emojiStatus}</p> : null}
                     </div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
@@ -220,7 +365,7 @@ export function TeamPage() {
                 <span className="ml-auto text-xs font-bold tabular-nums text-muted-foreground">{member.xp} XP</span>
               </div>
 
-              {member.id !== me?.id ? (
+              {isAdmin && member.id !== me?.id ? (
                 <Button variant="ghost" size="sm" className="justify-start rounded-xl text-muted-foreground" onClick={() => void toggleActive(member)}>
                   <UserMinus /> Deactivate
                 </Button>
@@ -255,54 +400,64 @@ export function TeamPage() {
 
       <section className="rounded-2xl bg-card p-4 shadow-xs">
         <h2 className="mb-1 font-extrabold">Invite someone</h2>
-        <p className="mb-3 text-xs text-muted-foreground">
-          Invites are saved for when login is turned on. Until then the app is open — anyone with the link can pick a person.
-        </p>
-        <form
-          className="flex flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void invite();
-          }}
-        >
-          <Input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@agency.com"
-            aria-label="Invite email"
-            className="max-w-sm"
-          />
-          <Button type="submit" className="rounded-xl" disabled={inviting}>
-            <Mail /> Invite
-          </Button>
-        </form>
-        {(invitesQuery.data ?? []).length > 0 ? (
-          <ul className="mt-4 space-y-1.5">
-            {(invitesQuery.data ?? []).map((inviteRow) => (
-              <li key={inviteRow.id} className="flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm">
-                <Mail className="size-3.5 text-muted-foreground" aria-hidden />
-                <span className="min-w-0 flex-1 truncate font-medium">{inviteRow.email}</span>
-                <span className="text-xs text-muted-foreground">{format(parseISO(inviteRow.createdAt), "d MMM")}</span>
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() =>
-                    void revokeInvite(getBrowserSupabase(), inviteRow.id)
-                      .then(refreshInvites)
-                      .then(() => toast.success("Invite revoked"))
-                      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Couldn't revoke"))
-                  }
-                >
-                  Revoke
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        {isAdmin ? (
+          <>
+            <p className="mb-3 text-xs text-muted-foreground">
+              Save their signup email here. They join this workspace after registering with that address.
+              Outbound email isn&apos;t wired yet — copy the signup link and send it yourself.
+            </p>
+            <form
+              className="flex flex-wrap gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void invite();
+              }}
+            >
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@agency.com"
+                aria-label="Invite email"
+                className="max-w-sm"
+              />
+              <Button type="submit" className="rounded-xl" disabled={inviting}>
+                <Mail /> Invite
+              </Button>
+              <Button type="button" variant="outline" className="rounded-xl" onClick={() => void copySignupLink()}>
+                <Copy /> Copy signup link
+              </Button>
+            </form>
+            {(invitesQuery.data ?? []).length > 0 ? (
+              <ul className="mt-4 space-y-1.5">
+                {(invitesQuery.data ?? []).map((inviteRow) => (
+                  <li key={inviteRow.id} className="flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm">
+                    <Mail className="size-3.5 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate font-medium">{inviteRow.email}</span>
+                    <span className="text-xs text-muted-foreground">{format(parseISO(inviteRow.createdAt), "d MMM")}</span>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={() =>
+                        void revokeInvite(getBrowserSupabase(), inviteRow.id)
+                          .then(refreshInvites)
+                          .then(() => toast.success("Invite revoked"))
+                          .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Couldn't revoke"))
+                      }
+                    >
+                      Revoke
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Ask a workspace owner or admin to invite teammates.</p>
+        )}
       </section>
 
-      {inactive.length > 0 ? (
+      {isAdmin && inactive.length > 0 ? (
         <section className="rounded-2xl bg-card p-4 shadow-xs">
           <h2 className="mb-3 font-extrabold">Deactivated</h2>
           <ul className="space-y-2">

@@ -195,8 +195,7 @@ export function OnboardingWizard({ profile }: { profile: OnboardingProfile }) {
             <div className="text-center">
               <h1 className="text-xl font-extrabold">House rules</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Hoops is for invited teammates. Be kind with other people&apos;s work, keep invites private, and use a
-                Google account you control.
+                Be kind with other people&apos;s work, keep invites private, and sign in with an account you control.
               </p>
             </div>
             <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm">

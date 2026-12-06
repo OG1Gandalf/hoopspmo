@@ -25,7 +25,8 @@ function StaleTimerPrompt() {
   const { data: timer } = useActiveTimer();
   const elapsed = useElapsed(timer?.startedAt ?? null);
   const { stop } = useTimerActions();
-  const { tasks } = useTasks();
+  // Only pull the full task list when a timer is actually running.
+  const { tasks } = useTasks({ enabled: Boolean(timer) });
   const [open, setOpen] = useState(false);
   const seen = useRef<string | null>(null);
 

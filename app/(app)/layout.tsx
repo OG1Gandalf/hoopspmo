@@ -17,17 +17,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
 async function ShellLoader({ children }: { children: ReactNode }) {
   let loaded: Awaited<ReturnType<typeof getWorkspaceAndTeam>>;
+  let session: Awaited<ReturnType<typeof getSessionProfile>>;
   try {
-    loaded = await getWorkspaceAndTeam();
+    [loaded, session] = await Promise.all([getWorkspaceAndTeam(), getSessionProfile()]);
   } catch (error) {
     if (error instanceof SetupError) return <SetupScreen kind={error.kind} detail={error.message} />;
     throw error;
   }
 
-  const session = await getSessionProfile();
-
   return (
-    <AppClient workspace={loaded.workspace} team={loaded.team} meId={session?.id ?? null}>
+    <AppClient workspace={loaded.workspace} team={loaded.team} meId={session?.id ?? null} myRole={loaded.myRole}>
       <AppShell workspaceName={loaded.workspace.name}>{children}</AppShell>
     </AppClient>
   );

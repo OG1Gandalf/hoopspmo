@@ -19,6 +19,7 @@ export function useBadges() {
     queryKey: queryKeys.earnedBadges(workspace.id),
     queryFn: () => fetchEarnedBadges(getBrowserSupabase(), team.map((m) => m.id)),
     refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
   });
 
   return useMemo(() => {
