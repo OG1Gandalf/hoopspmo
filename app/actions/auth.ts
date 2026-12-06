@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getAuthMode } from "@/lib/env";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export type AuthFormState = {
@@ -20,6 +21,8 @@ function mapRegisterError(code: string | undefined): string {
       return "Password must be at least 8 characters.";
     case "email_taken":
       return "That email already has an account — sign in instead.";
+    case "not_invited":
+      return "You’re not on the invite list yet. Ask a teammate to invite this email.";
     default:
       return "Couldn’t create the account. Try again.";
   }
@@ -37,6 +40,7 @@ export async function registerWithEmail(
   const { data, error } = await supabase.rpc("register_with_email", {
     p_email: email,
     p_password: password,
+    p_mode: getAuthMode(),
   });
 
   if (error) {

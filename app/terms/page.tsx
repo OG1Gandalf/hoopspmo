@@ -18,8 +18,8 @@ export default function TermsPage() {
       <section className="space-y-2">
         <h2 className="text-base font-extrabold">The service</h2>
         <p>
-          Hoops is an internal project tool for invited teammates of [Company legal name]. Access may be invite-only.
-          You must use a Google account you control and keep invite links confidential.
+          Hoops is an internal project tool for teammates of [Company legal name]. Access may be invite-only.
+          You must use an account you control and keep invites confidential.
         </p>
       </section>
 

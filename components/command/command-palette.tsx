@@ -21,8 +21,9 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const { setTheme, resolvedTheme } = useTheme();
-  const { tasks } = useTasks();
-  const { meta } = useWorkspaceMeta();
+  // Defer the heavy workspace fetch until the palette is actually opened.
+  const { tasks } = useTasks({ enabled: open });
+  const { meta } = useWorkspaceMeta({ enabled: open });
   const { openTask } = useOpenTask();
   const { openNewTask } = useNewTask();
 

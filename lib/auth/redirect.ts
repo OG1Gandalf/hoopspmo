@@ -2,7 +2,7 @@
  * Only allow same-origin relative paths after login.
  * Rejects protocol-relative (//evil.com) and backslash tricks.
  */
-export function safeNextPath(next: string | null | undefined, fallback = "/profile"): string {
+export function safeNextPath(next: string | null | undefined, fallback = "/home"): string {
   if (!next) return fallback;
   const trimmed = next.trim();
   if (!trimmed.startsWith("/")) return fallback;

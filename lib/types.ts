@@ -32,6 +32,8 @@ export type Workspace = {
   settings: Record<string, unknown>;
 };
 
+export type MemberRole = "owner" | "admin" | "member";
+
 export type TeamMember = {
   id: string;
   full_name: string;
@@ -40,6 +42,8 @@ export type TeamMember = {
   emoji_status: string | null;
   current_streak: number;
   xp: number;
+  /** Workspace authz role (owner/admin/member). Job title stays in role_title. */
+  member_role?: MemberRole;
 };
 
 export type WorkflowStatus = {

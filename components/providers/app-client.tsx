@@ -1,19 +1,30 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Suspense, useEffect, type ReactNode } from "react";
-import { CommandPalette } from "@/components/command/command-palette";
 import { GlobalShortcuts } from "@/components/command/global-shortcuts";
 import { BadgeWatcher } from "@/components/fun/badge-watcher";
-import { XpFloater } from "@/components/fun/xp-floater";
 import { IdentityProvider } from "@/components/identity/identity-provider";
 import { NewTaskProvider } from "@/components/task/new-task-provider";
-import { TaskDrawer } from "@/components/task/task-drawer";
 import { TimerProvider } from "@/components/time/timer-provider";
 import { setSoundsEnabled } from "@/lib/fun";
 import { useRealtimeSync } from "@/lib/hooks/use-realtime-sync";
 import { readPrefs } from "@/lib/settings";
-import type { TeamMember, Workspace } from "@/lib/types";
+import type { MemberRole, TeamMember, Workspace } from "@/lib/types";
 import { QueryProvider } from "./query-provider";
+
+const TaskDrawer = dynamic(
+  () => import("@/components/task/task-drawer").then((m) => m.TaskDrawer),
+  { ssr: false },
+);
+const CommandPalette = dynamic(
+  () => import("@/components/command/command-palette").then((m) => m.CommandPalette),
+  { ssr: false },
+);
+const XpFloater = dynamic(
+  () => import("@/components/fun/xp-floater").then((m) => m.XpFloater),
+  { ssr: false },
+);
 
 function RealtimeMount() {
   useRealtimeSync();
@@ -25,11 +36,13 @@ export function AppClient({
   workspace,
   team,
   meId,
+  myRole,
   children,
 }: {
   workspace: Workspace;
   team: TeamMember[];
   meId: string | null;
+  myRole: MemberRole | null;
   children: ReactNode;
 }) {
   const soundsOn = readPrefs(workspace.settings).soundsEnabled;
@@ -37,7 +50,7 @@ export function AppClient({
 
   return (
     <QueryProvider>
-      <IdentityProvider workspace={workspace} team={team} meId={meId}>
+      <IdentityProvider workspace={workspace} team={team} meId={meId} myRole={myRole}>
         <NewTaskProvider>
           <TimerProvider>
             <RealtimeMount />

@@ -11,22 +11,26 @@ import { queryKeys } from "./query-keys";
 
 const EMPTY_META: WorkspaceMeta = { statuses: [], clients: [], projects: [], labels: [], cycles: [] };
 
-export function useWorkspaceMeta() {
+export function useWorkspaceMeta(options?: { enabled?: boolean }) {
   const workspace = useWorkspace();
+  const enabled = options?.enabled ?? true;
   const query = useQuery({
     queryKey: queryKeys.meta(workspace.id),
     queryFn: () => fetchWorkspaceMeta(getBrowserSupabase(), workspace.id),
+    enabled,
   });
-  return { meta: query.data ?? EMPTY_META, isLoading: query.isPending, error: query.error };
+  return { meta: query.data ?? EMPTY_META, isLoading: enabled && query.isPending, error: query.error };
 }
 
 /** Live tasks whose project still exists (tasks of deleted projects are hidden). */
-export function useTasks() {
+export function useTasks(options?: { enabled?: boolean }) {
   const workspace = useWorkspace();
-  const { meta, isLoading: metaLoading } = useWorkspaceMeta();
+  const enabled = options?.enabled ?? true;
+  const { meta, isLoading: metaLoading } = useWorkspaceMeta({ enabled });
   const query = useQuery({
     queryKey: queryKeys.tasks(workspace.id),
     queryFn: () => fetchTaskCards(getBrowserSupabase(), workspace.id),
+    enabled,
   });
 
   const tasks = useMemo<TaskCard[]>(() => {
@@ -34,7 +38,7 @@ export function useTasks() {
     return (query.data ?? []).filter((t) => live.has(t.projectId));
   }, [query.data, meta.projects]);
 
-  return { tasks, isLoading: query.isPending || metaLoading, error: query.error };
+  return { tasks, isLoading: enabled && (query.isPending || metaLoading), error: query.error };
 }
 
 /** Lookup maps used all over the board. */

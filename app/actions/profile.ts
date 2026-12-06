@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { ONBOARDING_COOKIE, onboardingCookieOptions } from "@/lib/auth/onboarding-cookie";
 import {
   parseNotificationPrefs,
   profileDetailsSchema,
@@ -152,6 +154,12 @@ export async function saveOnboardingStep(input: {
 
   const { error } = await supabase.from("profiles").update(patch).eq("id", profile.id);
   if (error) return { ok: false as const, error: error.message };
+
+  if (input.finish) {
+    const jar = await cookies();
+    jar.set(ONBOARDING_COOKIE, "1", onboardingCookieOptions(true));
+  }
+
   revalidatePath("/onboarding");
   revalidatePath("/home");
   return { ok: true as const };

@@ -1420,18 +1420,21 @@ export type Database = {
           user_id: string
           joined_at: string
           is_active: boolean
+          role: string
         }
         Insert: {
           workspace_id: string
           user_id: string
           joined_at?: string
           is_active?: boolean
+          role?: string
         }
         Update: {
           workspace_id?: string
           user_id?: string
           joined_at?: string
           is_active?: boolean
+          role?: string
         }
         Relationships: [
           {
@@ -1510,8 +1513,16 @@ export type Database = {
         Returns: Json
       }
       register_with_email: {
-        Args: { p_email: string; p_password: string }
+        Args: { p_email: string; p_password: string; p_mode?: string }
         Returns: Json
+      }
+      create_workspace: {
+        Args: { p_name: string }
+        Returns: Json
+      }
+      is_workspace_admin: {
+        Args: { ws: string }
+        Returns: boolean
       }
       anonymise_profile: {
         Args: { p_profile: string }
