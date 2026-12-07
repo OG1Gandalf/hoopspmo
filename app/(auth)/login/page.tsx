@@ -36,9 +36,9 @@ function LoginShell({ next, error }: { next: string; error: string | null }) {
       <div className="w-full max-w-sm rounded-3xl bg-card p-8 shadow-xs">
         <div className="mb-8 flex flex-col items-center text-center">
           <Logo />
-          <p className="mt-4 text-lg font-extrabold tracking-tight">Welcome to hoops</p>
+          <p className="mt-4 text-lg font-extrabold tracking-tight">Welcome to Hoops</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Create an account with email and password to join the crew.
+            Sign in with the email and password you used when you joined. New here? Create an account.
           </p>
         </div>
 
