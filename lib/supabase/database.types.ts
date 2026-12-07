@@ -1520,6 +1520,14 @@ export type Database = {
         Args: { p_name: string }
         Returns: Json
       }
+      create_password_reset_token: {
+        Args: { p_email: string }
+        Returns: Json
+      }
+      consume_password_reset_token: {
+        Args: { p_token: string; p_new_password: string }
+        Returns: Json
+      }
       is_workspace_admin: {
         Args: { ws: string }
         Returns: boolean
