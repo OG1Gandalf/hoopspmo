@@ -4,6 +4,13 @@ Log format (QA prompt). Newest at the top.
 
 Full negative QA catalogue + UX/perf audit: see Cursor canvas `hoops-negative-qa.canvas.tsx`.
 
+### BUG-013 · S1 · Auth UX · Sign-in “can’t recall” email/password
+- Found by: User report
+- Root cause: Passwords are **not** stored in app tables — only bcrypt in `auth.users`. Login UI defaulted to **Create account** with `autocomplete=new-password`, so browsers/password managers did not offer saved credentials; users also tried signing in on the signup tab.
+- Evidence: Live RPC matrix (`scripts/smoke-auth-email.mjs`) — register → sign-out → sign-in succeeds; wrong password / unknown email → Invalid login credentials. Public schema has **no** password column.
+- Fix: Default to Sign in; persist email across tabs; `autocomplete=username` / `current-password`; auto-switch to Sign in on `email_taken`; Forgot password via Supabase reset.
+- Status: FIXED (UI); backend already correct
+
 ### BUG-012 · S2 · Perf · TipTap / full task list on every authenticated page
 - Found by: Mobile perf explore
 - Fix: Dynamic-import TaskDrawer / CommandPalette / XpFloater; defer `useTasks` until palette open or timer running; onboarding cookie skips middleware profile RTT; `app/(app)/loading.tsx`
