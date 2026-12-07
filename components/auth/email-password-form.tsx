@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useState } from "react";
+import Link from "next/link";
 import {
   registerWithEmail,
   requestPasswordReset,
@@ -19,18 +20,32 @@ type Mode = "signin" | "signup" | "reset";
 export function EmailPasswordForm({ next }: { next: string }) {
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
+  const [copied, setCopied] = useState(false);
   const emailId = useId();
   const passwordId = useId();
 
   const action = mode === "signup" ? registerWithEmail : mode === "reset" ? requestPasswordReset : signInWithEmail;
   const [state, formAction, pending] = useActionState(action, initial);
 
-  // If signup discovers the email already exists, flip to Sign in and keep the email.
   useEffect(() => {
     if (mode === "signup" && state?.error?.toLowerCase().includes("sign in instead")) {
       setMode("signin");
     }
   }, [mode, state?.error]);
+
+  useEffect(() => {
+    setCopied(false);
+  }, [state?.resetUrl]);
+
+  const copyLink = async () => {
+    if (!state?.resetUrl) return;
+    try {
+      await navigator.clipboard.writeText(state.resetUrl);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -59,7 +74,7 @@ export function EmailPasswordForm({ next }: { next: string }) {
         </div>
       ) : (
         <div className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-          Enter the email for your Hoops account. We’ll send a reset link if it exists.
+          Enter your account email. We’ll show a one-time reset link on this page (no email/SMS yet).
         </div>
       )}
 
@@ -114,9 +129,30 @@ export function EmailPasswordForm({ next }: { next: string }) {
         ) : null}
 
         {state?.ok && state?.message ? (
-          <p role="status" className="rounded-xl bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-            {state.message}
-          </p>
+          <div className="space-y-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+            <p>{state.message}</p>
+            {state.resetUrl ? (
+              <div className="space-y-2">
+                <a
+                  href={state.resetUrl}
+                  className="block break-all text-xs font-medium underline underline-offset-2"
+                >
+                  {state.resetUrl}
+                </a>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" size="sm" className="rounded-lg" onClick={() => void copyLink()}>
+                    {copied ? "Copied" : "Copy link"}
+                  </Button>
+                  <Link
+                    href={state.resetUrl}
+                    className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-xs font-semibold"
+                  >
+                    Open reset page
+                  </Link>
+                </div>
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         <Button type="submit" className="h-12 w-full rounded-xl text-base font-semibold" disabled={pending}>
@@ -125,7 +161,7 @@ export function EmailPasswordForm({ next }: { next: string }) {
             : mode === "signup"
               ? "Create account"
               : mode === "reset"
-                ? "Send reset link"
+                ? "Generate reset link"
                 : "Sign in"}
         </Button>
 

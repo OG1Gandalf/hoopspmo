@@ -2,13 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { mapRegisterErrorForTest } from "@/app/actions/auth-errors";
-import { getAuthMode } from "@/lib/env";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { getAuthMode, getSiteUrl } from "@/lib/env";
+import { createServerSupabase, createServiceSupabase } from "@/lib/supabase/server";
 
 export type AuthFormState = {
   ok: boolean;
   error?: string;
   message?: string;
+  /** Shown in-app when email/SMS are not configured. */
+  resetUrl?: string;
 };
 
 function normalizeEmail(email: string) {
@@ -49,7 +51,6 @@ export async function registerWithEmail(
 
   const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
   if (signInError) {
-    // Account exists; ask them to sign in rather than leaving a confusing auth error.
     return {
       ok: false,
       error: "Account created, but sign-in failed. Use Sign in with the same email and password.",
@@ -80,7 +81,10 @@ export async function signInWithEmail(
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/home");
 }
 
-/** Sends a password-reset email via Supabase Auth (requires Auth email templates enabled). */
+/**
+ * Creates a one-time reset link and returns it to the UI (no email/SMS).
+ * Temporary until Resend/SMS is wired.
+ */
 export async function requestPasswordReset(
   _prev: AuthFormState,
   formData: FormData,
@@ -90,19 +94,93 @@ export async function requestPasswordReset(
     return { ok: false, error: "Enter the email for your account." };
   }
 
-  const supabase = await createServerSupabase();
-  const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "http://localhost:3000";
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${site}/auth/callback?next=/profile`,
-  });
-
-  // Always show a generic success message to avoid email enumeration.
-  if (error) {
-    console.error("resetPasswordForEmail", error.message);
+  let service;
+  try {
+    service = createServiceSupabase();
+  } catch {
+    return { ok: false, error: "Password reset isn’t configured on the server yet." };
   }
 
+  const { data, error } = await service.rpc("create_password_reset_token", { p_email: email });
+  if (error) {
+    console.error("create_password_reset_token", error.message);
+    return { ok: false, error: "Couldn’t create a reset link. Try again." };
+  }
+
+  const payload = data as { ok?: boolean; error?: string; token?: string; expires_at?: string } | null;
+  if (!payload?.ok) {
+    if (payload?.error === "not_found") {
+      return { ok: false, error: "No account found for that email." };
+    }
+    if (payload?.error === "rate_limited") {
+      return { ok: false, error: "Too many reset links. Wait an hour and try again." };
+    }
+    return { ok: false, error: "Couldn’t create a reset link. Check the email and try again." };
+  }
+
+  const resetUrl = `${getSiteUrl()}/reset-password?token=${payload.token}`;
   return {
     ok: true,
-    message: "If that email has an account, you’ll get a reset link shortly. Check spam too.",
+    message: "Copy this link and open it to set a new password. It expires in 1 hour and works once.",
+    resetUrl,
   };
+}
+
+export async function completePasswordReset(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const token = String(formData.get("token") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+
+  if (!token) {
+    return { ok: false, error: "This reset link is missing or incomplete." };
+  }
+  if (password.length < 8) {
+    return { ok: false, error: "Password must be at least 8 characters." };
+  }
+  if (password !== confirm) {
+    return { ok: false, error: "Passwords don’t match." };
+  }
+
+  let service;
+  try {
+    service = createServiceSupabase();
+  } catch {
+    return { ok: false, error: "Password reset isn’t configured on the server yet." };
+  }
+
+  const { data, error } = await service.rpc("consume_password_reset_token", {
+    p_token: token,
+    p_new_password: password,
+  });
+
+  if (error) {
+    console.error("consume_password_reset_token", error.message);
+    return { ok: false, error: "Couldn’t update the password. Try a new reset link." };
+  }
+
+  const payload = data as { ok?: boolean; error?: string; email?: string } | null;
+  if (!payload?.ok) {
+    const map: Record<string, string> = {
+      invalid_token: "This reset link is invalid.",
+      used: "This reset link was already used. Request a new one.",
+      expired: "This reset link expired. Request a new one.",
+      weak_password: "Password must be at least 8 characters.",
+    };
+    return { ok: false, error: map[payload?.error ?? ""] ?? "Couldn’t update the password." };
+  }
+
+  const supabase = await createServerSupabase();
+  const email = payload.email!;
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+  if (signInError) {
+    return {
+      ok: true,
+      message: "Password updated. Sign in with your new password.",
+    };
+  }
+
+  redirect("/home");
 }

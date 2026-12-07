@@ -3,7 +3,15 @@ import { ONBOARDING_COOKIE, onboardingCookieOptions } from "@/lib/auth/onboardin
 import { safeNextPath } from "@/lib/auth/redirect";
 import { updateSession } from "@/lib/supabase/middleware";
 
-const PUBLIC_PREFIXES = ["/login", "/not-invited", "/privacy", "/terms", "/auth/callback", "/api/test"];
+const PUBLIC_PREFIXES = [
+  "/login",
+  "/reset-password",
+  "/not-invited",
+  "/privacy",
+  "/terms",
+  "/auth/callback",
+  "/api/test",
+];
 
 function isPublic(pathname: string) {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

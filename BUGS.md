@@ -4,6 +4,11 @@ Log format (QA prompt). Newest at the top.
 
 Full negative QA catalogue + UX/perf audit: see Cursor canvas `hoops-negative-qa.canvas.tsx`.
 
+### BUG-014 · S2 · Auth · Forgot password needed email; none configured
+- Found by: User request
+- Fix: In-app one-time reset link shown on Forgot password (`password_reset_tokens` + `/reset-password`)
+- Status: FIXED
+
 ### BUG-013 · S1 · Auth UX · Sign-in “can’t recall” email/password
 - Found by: User report
 - Root cause: Passwords are **not** stored in app tables — only bcrypt in `auth.users`. Login UI defaulted to **Create account** with `autocomplete=new-password`, so browsers/password managers did not offer saved credentials; users also tried signing in on the signup tab.
