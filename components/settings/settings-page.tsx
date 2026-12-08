@@ -1,61 +1,59 @@
 "use client";
 
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { Download, FolderKanban, GripVertical, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Copy, Download, FolderKanban, Plus, RotateCcw, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { ColumnEditor } from "@/components/columns/column-editor";
 import { useIdentity } from "@/components/identity/identity-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { OptionSelect } from "@/components/ui/option-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { downloadCsv, downloadFile } from "@/lib/csv";
+import { draftFromTemplateColumns, validateColumnDrafts, type ColumnDraft } from "@/lib/board/column-draft";
 import { TASK_TYPES } from "@/lib/domain";
 import { setSoundsEnabled } from "@/lib/fun";
 import { queryKeys } from "@/lib/hooks/query-keys";
 import { useWorkspaceMeta } from "@/lib/hooks/use-workspace-data";
+import {
+  deleteColumnTemplate,
+  fetchColumnTemplates,
+  saveColumnTemplate,
+  setDefaultColumnTemplate,
+  setOnlyOwnersEditColumns,
+  updateColumnTemplate,
+  type ColumnTemplate,
+} from "@/lib/queries/columns";
 import { createLabel } from "@/lib/queries/task-details";
 import {
-  createStatus,
   deleteLabel,
-  deleteStatus,
   exportWorkspaceData,
   fetchTrash,
   patchWorkspace,
-  reorderStatuses,
   restoreTrashItem,
   updateLabel,
-  updateStatus,
   type TrashItem,
 } from "@/lib/queries/settings";
 import { getEmailAdminPanel, sendTestEmailToMe } from "@/app/actions/email";
 import { readPrefs, writePrefs } from "@/lib/settings";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
-import { TASK_TYPE_KEYS, type StatusCategory, type TaskType, type WorkflowStatus } from "@/lib/types";
+import { TASK_TYPE_KEYS, type TaskType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const CATEGORIES: { value: StatusCategory; label: string }[] = [
-  { value: "todo", label: "To do" },
-  { value: "in_progress", label: "In progress" },
-  { value: "review", label: "Review" },
-  { value: "done", label: "Done" },
-];
 const COLORS = ["#94A3B8", "#38BDF8", "#F59E0B", "#EC4899", "#22C55E", "#7C3AED", "#F43F5E", "#0EA5E9"];
 
 export function SettingsPage() {
@@ -63,10 +61,11 @@ export function SettingsPage() {
     <div className="mx-auto max-w-3xl space-y-8">
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight">Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Workspace, workflow, labels, trash and export.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Workspace, board templates, labels, trash and export.</p>
       </header>
       <WorkspaceSection />
       <StatusesSection />
+      <TemplatesSection />
       <LabelsSection />
       <TypesSection />
       <ClientsProjectsSection />
@@ -188,138 +187,282 @@ function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange
 }
 
 function StatusesSection() {
-  const { workspace } = useIdentity();
-  const queryClient = useQueryClient();
   const { meta, isLoading } = useWorkspaceMeta();
-  const statuses = useMemo(
-    () => meta.statuses.filter((s) => s.projectId === null).sort((a, b) => a.position - b.position),
-    [meta.statuses],
-  );
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const projectCount = meta.projects.length;
+  const columnCount = meta.statuses.length;
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.meta(workspace.id) });
-
-  const onDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const from = statuses.findIndex((s) => s.id === active.id);
-    const to = statuses.findIndex((s) => s.id === over.id);
-    if (from < 0 || to < 0) return;
-    const next = arrayMove(statuses, from, to).map((s) => s.id);
-    void reorderStatuses(getBrowserSupabase(), next)
-      .then(refresh)
-      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Couldn't reorder"));
-  };
-
-  const add = async () => {
-    try {
-      await createStatus(getBrowserSupabase(), workspace.id, {
-        name: "New column",
-        color: COLORS[statuses.length % COLORS.length],
-        category: "todo",
-        position: statuses.length,
-        wipLimit: null,
-      });
-      await refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't add the column");
-    }
-  };
-
-  if (isLoading) return <Skeleton className="h-64 rounded-2xl" />;
+  if (isLoading) return <Skeleton className="h-32 rounded-2xl" />;
 
   return (
-    <Section title="Workflow columns" description="Workspace defaults. Drag to reorder. Delete only when empty.">
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-        <SortableContext items={statuses.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-          <ul className="space-y-2">
-            {statuses.map((status) => (
-              <StatusRow key={status.id} status={status} onChanged={refresh} />
-            ))}
-          </ul>
-        </SortableContext>
-      </DndContext>
-      <Button variant="outline" className="rounded-xl" onClick={() => void add()}>
-        <Plus /> Add column
-      </Button>
+    <Section
+      title="Workflow columns"
+      description="Each project has its own board columns. Edit them on the board or in project settings."
+    >
+      <p className="text-sm text-muted-foreground">
+        {projectCount === 0
+          ? "Create a project to get columns from a template."
+          : `${columnCount} columns across ${projectCount} project${projectCount === 1 ? "" : "s"}. Open a project board → Edit columns.`}
+      </p>
     </Section>
   );
 }
 
-function StatusRow({ status, onChanged }: { status: WorkflowStatus; onChanged: () => void }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: status.id });
-  const [name, setName] = useState(status.name);
-  const [wip, setWip] = useState(status.wipLimit?.toString() ?? "");
+function TemplatesSection() {
+  const { workspace, me, isOwner } = useIdentity();
+  const router = useRouter();
+  const supabase = getBrowserSupabase();
+  const onlyOwners = workspace.settings.only_owners_edit_columns === true;
+  const [onlyOwnersLocal, setOnlyOwnersLocal] = useState(onlyOwners);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editing, setEditing] = useState<ColumnTemplate | null>(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [drafts, setDrafts] = useState<ColumnDraft[]>([]);
+  const [busy, setBusy] = useState(false);
 
-  const save = async (patch: Parameters<typeof updateStatus>[2]) => {
+  const { data: templates = [], isLoading, refetch } = useQuery({
+    queryKey: ["column-templates", workspace.id],
+    queryFn: () => fetchColumnTemplates(supabase, workspace.id),
+    enabled: isOwner,
+  });
+
+  const issues = useMemo(() => validateColumnDrafts(drafts), [drafts]);
+
+  if (!isOwner) return null;
+
+  const openCreate = () => {
+    setEditing(null);
+    setName("");
+    setDescription("");
+    setDrafts(
+      draftFromTemplateColumns([
+        { name: "To Do", category: "todo", color: "#94A3B8", emoji: "📋" },
+        { name: "In Progress", category: "in_progress", color: "#3B82F6", emoji: "🎬" },
+        { name: "Done", category: "done", color: "#22C55E", emoji: "✅", shows_on_calendar: false },
+      ]),
+    );
+    setEditorOpen(true);
+  };
+
+  const openEdit = (tpl: ColumnTemplate) => {
+    setEditing(tpl);
+    setName(tpl.name);
+    setDescription(tpl.description ?? "");
+    setDrafts(draftFromTemplateColumns(tpl.columns));
+    setEditorOpen(true);
+  };
+
+  const saveTemplate = async () => {
+    if (issues.length) {
+      toast.error("Fix the column list before saving.");
+      return;
+    }
+    if (!name.trim()) {
+      toast.error("Give the template a name.");
+      return;
+    }
+    setBusy(true);
     try {
-      await updateStatus(getBrowserSupabase(), status.id, patch);
-      onChanged();
+      if (editing) {
+        await updateColumnTemplate(supabase, editing.id, {
+          name,
+          description,
+          emoji: editing.emoji ?? undefined,
+          columns: drafts,
+        });
+        toast.success("Template updated");
+      } else {
+        await saveColumnTemplate(supabase, workspace.id, {
+          name,
+          description,
+          columns: drafts,
+          createdBy: me?.id ?? null,
+        });
+        toast.success("Template saved");
+      }
+      setEditorOpen(false);
+      await refetch();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't update");
+      toast.error(error instanceof Error ? error.message : "Couldn't save template");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const duplicate = async (tpl: ColumnTemplate) => {
+    setBusy(true);
+    try {
+      await saveColumnTemplate(supabase, workspace.id, {
+        name: `${tpl.name} copy`,
+        description: tpl.description ?? undefined,
+        emoji: tpl.emoji ?? undefined,
+        columns: draftFromTemplateColumns(tpl.columns),
+        createdBy: me?.id ?? null,
+      });
+      toast.success("Template duplicated");
+      await refetch();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't duplicate");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const makeDefault = async (tpl: ColumnTemplate) => {
+    try {
+      await setDefaultColumnTemplate(supabase, workspace.id, tpl.id);
+      toast.success(`${tpl.name} is the default for new projects`);
+      await refetch();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't set default");
+    }
+  };
+
+  const remove = async (tpl: ColumnTemplate) => {
+    if (tpl.isBuiltin) {
+      toast.error("Built-in templates can't be deleted");
+      return;
+    }
+    if (!window.confirm(`Delete template “${tpl.name}”?`)) return;
+    try {
+      await deleteColumnTemplate(supabase, tpl.id);
+      toast.success("Template deleted");
+      await refetch();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't delete");
+    }
+  };
+
+  const saveOnlyOwners = async (value: boolean) => {
+    setOnlyOwnersLocal(value);
+    try {
+      await setOnlyOwnersEditColumns(supabase, workspace.id, value, workspace.settings);
+      toast.success(value ? "Only owners can edit columns" : "Project admins can edit columns");
+      router.refresh();
+    } catch (error) {
+      setOnlyOwnersLocal(!value);
+      toast.error(error instanceof Error ? error.message : "Couldn't update setting");
     }
   };
 
   return (
-    <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("flex flex-wrap items-center gap-2 rounded-xl border border-border p-2", isDragging && "opacity-70 shadow-md")}
-    >
-      <button type="button" className="cursor-grab text-muted-foreground touch-none" aria-label="Reorder" {...attributes} {...listeners}>
-        <GripVertical className="size-4" />
-      </button>
-      <input
-        type="color"
-        value={status.color}
-        aria-label="Colour"
-        className="size-8 cursor-pointer rounded-lg border border-border bg-transparent p-0.5"
-        onChange={(e) => void save({ color: e.target.value })}
-      />
-      <Input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onBlur={() => {
-          if (name.trim() && name !== status.name) void save({ name: name.trim() });
-        }}
-        className="h-8 min-w-[8rem] flex-1"
-        aria-label="Column name"
-      />
-      <OptionSelect
-        size="sm"
-        className="w-32"
-        aria-label="Category"
-        value={status.category}
-        onValueChange={(v) => v && void save({ category: v as StatusCategory })}
-        options={CATEGORIES}
-      />
-      <Input
-        value={wip}
-        onChange={(e) => setWip(e.target.value)}
-        onBlur={() => {
-          const next = wip.trim() === "" ? null : Math.max(1, Number(wip));
-          if (next !== status.wipLimit && !Number.isNaN(next as number)) void save({ wipLimit: next });
-        }}
-        placeholder="WIP"
-        aria-label="WIP limit"
-        className="h-8 w-16"
-      />
-      <Button
-        size="icon-xs"
-        variant="ghost"
-        aria-label="Delete column"
-        onClick={() =>
-          void deleteStatus(getBrowserSupabase(), status.id)
-            .then(onChanged)
-            .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Couldn't delete"))
-        }
+    <>
+      <Section
+        title="Board templates"
+        description="Starting column sets for new projects. Only workspace owners manage these."
       >
-        <Trash2 />
-      </Button>
-    </li>
+        <Toggle
+          checked={onlyOwnersLocal}
+          onChange={(v) => void saveOnlyOwners(v)}
+          label="Only owners edit columns"
+          hint="When on, project admins lose column-edit rights. Owners always can."
+        />
+        {isLoading ? (
+          <Skeleton className="h-24 rounded-xl" />
+        ) : (
+          <ul className="space-y-2">
+            {templates.map((tpl) => (
+              <li
+                key={tpl.id}
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-border px-3 py-2.5"
+              >
+                <span className="text-lg" aria-hidden>
+                  {tpl.emoji ?? "📐"}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">
+                    {tpl.name}
+                    {tpl.isDefault ? (
+                      <span className="ml-2 text-xs font-medium text-amber-600">Default</span>
+                    ) : null}
+                    {tpl.isBuiltin ? (
+                      <span className="ml-2 text-xs font-medium text-muted-foreground">Built-in</span>
+                    ) : null}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {tpl.columns.length} columns
+                    {tpl.description ? ` · ${tpl.description}` : ""}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  <Button variant="ghost" size="sm" className="rounded-lg" onClick={() => openEdit(tpl)}>
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="rounded-lg"
+                    title="Duplicate"
+                    onClick={() => void duplicate(tpl)}
+                    disabled={busy}
+                  >
+                    <Copy className="size-4" aria-hidden />
+                  </Button>
+                  {!tpl.isDefault ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="rounded-lg"
+                      title="Set as default"
+                      onClick={() => void makeDefault(tpl)}
+                    >
+                      <Star className="size-4" aria-hidden />
+                    </Button>
+                  ) : null}
+                  {!tpl.isBuiltin ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="rounded-lg text-destructive"
+                      title="Delete"
+                      onClick={() => void remove(tpl)}
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button className="rounded-xl" onClick={openCreate}>
+          <Plus aria-hidden /> New template
+        </Button>
+      </Section>
+
+      <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
+        <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editing ? "Edit template" : "New template"}</DialogTitle>
+            <DialogDescription>Name the set and arrange the columns new projects will start with.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <label className="grid gap-1.5 text-sm">
+              <span className="font-semibold">Name</span>
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ad campaign" maxLength={60} />
+            </label>
+            <label className="grid gap-1.5 text-sm">
+              <span className="font-semibold">Description</span>
+              <Input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Optional short note"
+                maxLength={120}
+              />
+            </label>
+            <ColumnEditor drafts={drafts} onChange={setDrafts} compact />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="rounded-xl" onClick={() => setEditorOpen(false)}>
+              Cancel
+            </Button>
+            <Button className="rounded-xl" disabled={busy || issues.length > 0} onClick={() => void saveTemplate()}>
+              {busy ? "Saving…" : "Save template"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

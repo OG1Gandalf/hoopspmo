@@ -37,10 +37,9 @@ export function TaskCardMenu({ task, open, onOpenChange, className }: Props) {
     sortByBoardRank(tasks.filter((t) => t.statusId === statusId && t.id !== task.id));
 
   // A project's own columns if it has any, otherwise the workspace defaults.
-  const ownStatuses = meta.statuses.filter((s) => s.projectId === task.projectId);
-  const statuses = (ownStatuses.length ? ownStatuses : meta.statuses.filter((s) => s.projectId === null)).sort(
-    (a, b) => a.position - b.position,
-  );
+  const statuses = meta.statuses
+    .filter((s) => s.projectId === task.projectId)
+    .sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : 0));
   const cycles = meta.cycles.filter((c) => c.status !== "completed");
 
   const copyLink = async () => {

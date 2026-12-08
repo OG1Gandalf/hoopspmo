@@ -7,9 +7,10 @@ import { unwrap } from "./errors";
 export async function fetchWorkspaceMeta(supabase: Supabase, workspaceId: string): Promise<WorkspaceMeta> {
   const [statuses, clients, projects, labels, cycles, workspace] = await Promise.all([
     supabase
-      .from("workflow_statuses")
-      .select("id, project_id, name, emoji, color, position, category, wip_limit")
+      .from("board_columns")
+      .select("id, project_id, name, emoji, color, position, category, wip_limit, shows_on_calendar")
       .eq("workspace_id", workspaceId)
+      .eq("is_archived", false)
       .order("position"),
     supabase
       .from("clients")
@@ -40,15 +41,16 @@ export async function fetchWorkspaceMeta(supabase: Supabase, workspaceId: string
   const reports = reportsFromSettings(settings);
 
   return {
-    statuses: unwrap(statuses, "workflow statuses").map((s) => ({
+    statuses: unwrap(statuses, "board columns").map((s) => ({
       id: s.id,
       projectId: s.project_id,
       name: s.name,
       emoji: s.emoji,
       color: s.color,
-      position: s.position,
+      position: String(s.position),
       category: s.category as StatusCategory,
       wipLimit: s.wip_limit,
+      showsOnCalendar: Boolean(s.shows_on_calendar),
     })),
     clients: unwrap(clients, "clients").map((c) => ({
       id: c.id,

@@ -17,6 +17,8 @@ type Identity = {
   me: TeamMember | null;
   myRole: MemberRole | null;
   isAdmin: boolean;
+  /** Workspace owner (create projects, manage templates & project admins). */
+  isOwner: boolean;
   ready: boolean;
   /** Active teams the signed-in user belongs to (for switching without losing data). */
   myWorkspaces: MyWorkspace[];
@@ -42,10 +44,11 @@ export function IdentityProvider({
   const me = team.find((m) => m.id === meId) ?? null;
   const role = myRole ?? me?.member_role ?? null;
   const isAdmin = role === "owner" || role === "admin";
+  const isOwner = role === "owner";
 
   const value = useMemo<Identity>(
-    () => ({ workspace, team, me, myRole: role, isAdmin, ready: true, myWorkspaces }),
-    [workspace, team, me, role, isAdmin, myWorkspaces],
+    () => ({ workspace, team, me, myRole: role, isAdmin, isOwner, ready: true, myWorkspaces }),
+    [workspace, team, me, role, isAdmin, isOwner, myWorkspaces],
   );
 
   return <IdentityContext.Provider value={value}>{children}</IdentityContext.Provider>;

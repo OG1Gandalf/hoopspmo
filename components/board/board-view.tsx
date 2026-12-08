@@ -12,11 +12,16 @@ import { useIdentity } from "@/components/identity/identity-provider";
 import { PersonAvatar } from "@/components/identity/person-avatar";
 import type { GroupBy } from "@/lib/board/filters";
 import type { Lane } from "@/lib/board/lanes";
+import {
+  categoryFromColumnId,
+  isCategoryColumnId,
+  resolveCategoryColumn,
+} from "@/lib/board/columns";
 import { sortByBoardRank } from "@/lib/board/ranks";
 import { useOpenTask } from "@/lib/hooks/use-open-task";
 import { useTaskActions } from "@/lib/hooks/use-task-actions";
 import { useToday } from "@/lib/hooks/use-today";
-import { useLookups } from "@/lib/hooks/use-workspace-data";
+import { useLookups, useWorkspaceMeta } from "@/lib/hooks/use-workspace-data";
 import type { TaskCard, WorkflowStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { QuickAdd } from "./quick-add";
@@ -40,6 +45,7 @@ type Props = {
 
 export function BoardView({ statuses, lanes, group, quickAddProjectId }: Props) {
   const { me, team } = useIdentity();
+  const { meta } = useWorkspaceMeta();
   const { projectById, clientById, labelById, statusById } = useLookups();
   const { moveTask } = useTaskActions();
   const { openTask } = useOpenTask();
@@ -76,7 +82,9 @@ export function BoardView({ statuses, lanes, group, quickAddProjectId }: Props) 
     assignee: task.assigneeId ? teamById.get(task.assigneeId) : undefined,
     labels: task.labelIds.flatMap((id) => labelById.get(id) ?? []),
     today,
-    isDone: statusById.get(task.statusId)?.category === "done",
+    isDone:
+      statusById.get(task.statusId)?.category === "done" ||
+      categoryFromColumnId(task.statusId) === "done",
   });
 
   const cellOf = (laneKey: string, statusId: string): TaskCard[] =>
@@ -132,7 +140,18 @@ export function BoardView({ statuses, lanes, group, quickAddProjectId }: Props) 
       }
     }
 
-    void moveTask({ task, toStatusId: to.statusId, columnTasks: column, toIndex: index, alsoPatch });
+    let toStatusId = to.statusId;
+    if (isCategoryColumnId(toStatusId)) {
+      const category = categoryFromColumnId(toStatusId);
+      const resolved = category ? resolveCategoryColumn(meta, task.projectId, category) : null;
+      if (!resolved) {
+        toast("That project has no column in this category yet.");
+        return;
+      }
+      toStatusId = resolved.id;
+    }
+
+    void moveTask({ task, toStatusId, columnTasks: column, toIndex: index, alsoPatch });
   };
 
   /** Arrow keys move focus between cards (Enter / A / 1-4 are handled on the card). */

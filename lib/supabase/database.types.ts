@@ -1196,7 +1196,7 @@ export type Database = {
             foreignKeyName: "tasks_status_id_fkey"
             columns: ["status_id"]
             isOneToOne: false
-            referencedRelation: "workflow_statuses"
+            referencedRelation: "board_columns"
             referencedColumns: ["id"]
           },
           {
@@ -1315,56 +1315,151 @@ export type Database = {
           },
         ]
       }
-      workflow_statuses: {
+      board_columns: {
         Row: {
           id: string
           workspace_id: string
-          project_id: string | null
+          project_id: string
           name: string
           emoji: string | null
           color: string
-          position: number
+          position: string
           category: string
           wip_limit: number | null
+          shows_on_calendar: boolean
+          is_archived: boolean
+          created_by: string | null
           created_at: string
           updated_at: string
         }
         Insert: {
           id?: string
           workspace_id: string
-          project_id?: string | null
+          project_id: string
           name: string
           emoji?: string | null
           color?: string
-          position?: number
+          position: string
           category: string
           wip_limit?: number | null
+          shows_on_calendar?: boolean
+          is_archived?: boolean
+          created_by?: string | null
           created_at?: string
           updated_at?: string
         }
         Update: {
           id?: string
           workspace_id?: string
-          project_id?: string | null
+          project_id?: string
           name?: string
           emoji?: string | null
           color?: string
-          position?: number
+          position?: string
           category?: string
           wip_limit?: number | null
+          shows_on_calendar?: boolean
+          is_archived?: boolean
+          created_by?: string | null
           created_at?: string
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "workflow_statuses_project_id_fkey"
+            foreignKeyName: "board_columns_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "workflow_statuses_workspace_id_fkey"
+            foreignKeyName: "board_columns_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_admins: {
+        Row: {
+          project_id: string
+          user_id: string
+          added_by: string | null
+          created_at: string
+        }
+        Insert: {
+          project_id: string
+          user_id: string
+          added_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          project_id?: string
+          user_id?: string
+          added_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_admins_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      column_templates: {
+        Row: {
+          id: string
+          workspace_id: string
+          name: string
+          description: string | null
+          emoji: string | null
+          columns: Json
+          is_builtin: boolean
+          is_default: boolean
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          name: string
+          description?: string | null
+          emoji?: string | null
+          columns?: Json
+          is_builtin?: boolean
+          is_default?: boolean
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          name?: string
+          description?: string | null
+          emoji?: string | null
+          columns?: Json
+          is_builtin?: boolean
+          is_default?: boolean
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "column_templates_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -1646,6 +1741,34 @@ export type Database = {
       is_workspace_admin: {
         Args: { ws: string }
         Returns: boolean
+      }
+      is_workspace_owner: {
+        Args: { ws: string }
+        Returns: boolean
+      }
+      can_edit_columns: {
+        Args: { p_project: string }
+        Returns: boolean
+      }
+      delete_column_and_move_tasks: {
+        Args: { p_column_id: string; p_target_column_id: string }
+        Returns: Json
+      }
+      create_project_with_columns: {
+        Args: {
+          p_workspace_id: string
+          p_name: string
+          p_key: string
+          p_client_id: string | null
+          p_color: string
+          p_description: string
+          p_start_date: string | null
+          p_end_date: string | null
+          p_emoji: string
+          p_columns: Json
+          p_save_template_name?: string | null
+        }
+        Returns: Json
       }
       create_workspace_invite: {
         Args: { p_workspace_id: string; p_email: string; p_role?: string }

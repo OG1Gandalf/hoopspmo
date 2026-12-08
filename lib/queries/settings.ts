@@ -31,55 +31,32 @@ export type StatusInput = {
   name: string;
   color: string;
   category: StatusCategory;
-  position: number;
+  position: number | string;
   wipLimit: number | null;
 };
 
-export async function createStatus(supabase: Supabase, workspaceId: string, input: StatusInput) {
-  const { data, error } = await supabase
-    .from("workflow_statuses")
-    .insert({
-      workspace_id: workspaceId,
-      name: input.name,
-      color: input.color,
-      category: input.category,
-      position: input.position,
-      wip_limit: input.wipLimit,
-    })
-    .select("id")
-    .single();
-  if (error) throw new Error(error.message);
-  return data.id;
+/** @deprecated Workspace-level columns are retired. CP3 moves editing to the project column editor. */
+export async function createStatus(_supabase: Supabase, _workspaceId: string, _input: StatusInput): Promise<string> {
+  throw new Error("Columns are per-project now. Open a project board to edit them.");
 }
 
+/** @deprecated Use project board column editor (CP3). */
 export async function updateStatus(
-  supabase: Supabase,
-  id: string,
-  patch: Partial<{ name: string; color: string; category: StatusCategory; position: number; wipLimit: number | null }>,
+  _supabase: Supabase,
+  _id: string,
+  _patch: Partial<{ name: string; color: string; category: StatusCategory; position: number | string; wipLimit: number | null }>,
 ) {
-  const { error } = await supabase
-    .from("workflow_statuses")
-    .update({
-      ...(patch.name !== undefined ? { name: patch.name } : {}),
-      ...(patch.color !== undefined ? { color: patch.color } : {}),
-      ...(patch.category !== undefined ? { category: patch.category } : {}),
-      ...(patch.position !== undefined ? { position: patch.position } : {}),
-      ...(patch.wipLimit !== undefined ? { wip_limit: patch.wipLimit } : {}),
-    })
-    .eq("id", id);
-  if (error) throw new Error(error.message);
+  throw new Error("Columns are per-project now. Open a project board to edit them.");
 }
 
-export async function reorderStatuses(supabase: Supabase, orderedIds: string[]) {
-  await Promise.all(orderedIds.map((id, position) => updateStatus(supabase, id, { position })));
+/** @deprecated Use project board column editor (CP3). */
+export async function reorderStatuses(_supabase: Supabase, _orderedIds: string[]) {
+  throw new Error("Columns are per-project now. Open a project board to edit them.");
 }
 
-export async function deleteStatus(supabase: Supabase, id: string) {
-  const used = await supabase.from("tasks").select("id", { count: "exact", head: true }).eq("status_id", id).is("deleted_at", null);
-  if (used.error) throw new Error(used.error.message);
-  if ((used.count ?? 0) > 0) throw new Error("That column still has tasks. Move them first.");
-  const { error } = await supabase.from("workflow_statuses").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+/** @deprecated Use delete_column_and_move_tasks RPC (CP3). */
+export async function deleteStatus(_supabase: Supabase, _id: string) {
+  throw new Error("Columns are per-project now. Open a project board to edit them.");
 }
 
 export async function updateLabel(supabase: Supabase, id: string, patch: { name?: string; color?: string }) {
@@ -171,7 +148,7 @@ export async function exportWorkspaceData(supabase: Supabase, workspaceId: strin
     "workspace_members",
     "clients",
     "projects",
-    "workflow_statuses",
+    "board_columns",
     "labels",
     "cycles",
     "tasks",

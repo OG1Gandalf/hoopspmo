@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { queryKeys } from "@/lib/hooks/query-keys";
 import { useTasks, useWorkspaceMeta } from "@/lib/hooks/use-workspace-data";
 import {
-  createClient, createProject, deleteClient, deleteProject, setClientArchived, setProjectStatus, updateClient, updateProject,
+  createClient, deleteClient, deleteProject, setClientArchived, setProjectStatus, updateClient, updateProject,
   type ClientInput, type ProjectInput,
 } from "@/lib/queries/projects";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { ClientDialog } from "./client-dialog";
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 import { ProjectDialog } from "./project-dialog";
+import { ProjectSetupDialog } from "./project-setup-dialog";
 
 type Dialogs =
   | { kind: "client"; client: Client | null }
@@ -31,13 +32,24 @@ type Dialogs =
   | null;
 
 export function ProjectsPage() {
-  const { workspace, me } = useIdentity();
+  const { workspace, me, isOwner } = useIdentity();
   const queryClient = useQueryClient();
   const { meta, isLoading, error } = useWorkspaceMeta();
   const { tasks } = useTasks();
   const [dialog, setDialog] = useState<Dialogs>(null);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [setupClientId, setSetupClientId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const actorId = me?.id ?? null;
+
+  const openNewProject = (clientId?: string | null) => {
+    if (!isOwner) {
+      toast.error("Only workspace owners can create projects.");
+      return;
+    }
+    setSetupClientId(clientId ?? null);
+    setSetupOpen(true);
+  };
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.meta(workspace.id) });
   const supabase = getBrowserSupabase();
@@ -73,7 +85,7 @@ export function ProjectsPage() {
           <Button variant="outline" onClick={() => setDialog({ kind: "client", client: null })}>
             <Plus aria-hidden /> New client
           </Button>
-          <Button onClick={() => setDialog({ kind: "project", project: null })}>
+          <Button onClick={() => openNewProject()} disabled={!isOwner} title={isOwner ? undefined : "Only owners can create projects"}>
             <Plus aria-hidden /> New project
           </Button>
         </div>
@@ -123,7 +135,7 @@ export function ProjectsPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => setDialog({ kind: "client", client })}><Pencil aria-hidden /> Edit</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setDialog({ kind: "project", project: null, clientId: client.id })}><Plus aria-hidden /> Add project</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => openNewProject(client.id)}><Plus aria-hidden /> Add project</DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => void attempt(() => setClientArchived(supabase, client.id, !client.isArchived, actorId), client.isArchived ? "Client restored" : "Client archived")}
                       >
@@ -181,18 +193,28 @@ export function ProjectsPage() {
         }}
       />
       <ProjectDialog
-        open={dialog?.kind === "project"}
+        open={dialog?.kind === "project" && Boolean(dialog.project)}
         onOpenChange={(open) => !open && setDialog(null)}
         project={dialog?.kind === "project" ? dialog.project : null}
         clients={meta.clients}
-        defaultClientId={dialog?.kind === "project" ? dialog.clientId : null}
+        defaultClientId={null}
         takenKeys={meta.projects.filter((p) => !(dialog?.kind === "project" && dialog.project?.id === p.id)).map((p) => p.key)}
         onSubmit={async (input: ProjectInput) => {
           const editing = dialog?.kind === "project" ? dialog.project : null;
-          if (editing) await updateProject(supabase, editing.id, input, actorId);
-          else await createProject(supabase, workspace.id, input, actorId);
+          if (!editing) return;
+          await updateProject(supabase, editing.id, input, actorId);
           await refresh();
-          toast.success(editing ? "Project saved" : `${input.name} is ready`);
+          toast.success("Project saved");
+        }}
+      />
+      <ProjectSetupDialog
+        open={setupOpen}
+        onOpenChange={setSetupOpen}
+        clients={meta.clients}
+        defaultClientId={setupClientId}
+        takenKeys={meta.projects.map((p) => p.key)}
+        onCreated={async () => {
+          await refresh();
         }}
       />
       <ConfirmDeleteDialog

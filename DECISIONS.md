@@ -45,7 +45,7 @@ Choices made where the spec was ambiguous or the scope was changed. Newest at th
 - A **client swimlane blocks dragging between lanes** (a task can't change client by drag). Other swimlanes change the matching field on drop.
 - Description edits are **last-write-wins** (no live co-editing).
 - Images in descriptions are inserted by URL only; file uploads live in the Attachments section.
-- Project-specific status overrides are only partly handled; the all-projects board uses the workspace default statuses.
+- **Per-project board columns (Dec 2026, Checkpoint 2):** `workflow_statuses` retired → `board_columns` (required `project_id`, fractional `position` text, `shows_on_calendar`, archive flag). `project_admins` + `column_templates` + `can_edit_columns()` + `delete_column_and_move_tasks()`. Workspace setting `only_owners_edit_columns` (default off). All-projects board groups by **category** buckets. Content calendar uses `shows_on_calendar` (Scheduled-like columns). Ideas dump picks project Ideas / first todo column — no shared workspace Ideas column.
 - Project **Archive** sets the project status to `completed`; clients use `is_archived`. Deletes are soft (`deleted_at`).
 - @mention rows are written to `notifications`; the notification UI arrives in Phase 6.
 - Story points are hidden unless `workspace.settings.story_points_enabled` is true.

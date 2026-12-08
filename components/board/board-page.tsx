@@ -1,20 +1,25 @@
 "use client";
 
-import { Compass, FolderKanban, LoaderCircle, type LucideIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Compass, FolderKanban, LoaderCircle, Settings2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { OPEN_EDIT_COLUMNS_EVENT } from "@/components/command/command-palette";
 import { useIdentity } from "@/components/identity/identity-provider";
 import { useNewTask } from "@/components/task/new-task-provider";
 import { Button } from "@/components/ui/button";
 import { applyFilters } from "@/lib/board/filters";
-import { statusesForBoard } from "@/lib/board/columns";
+import { categoryBucketId, categoryColumnsForAllProjects, statusesForBoard } from "@/lib/board/columns";
 import { buildLanes } from "@/lib/board/lanes";
 import { useBoardFilters } from "@/lib/hooks/use-board-filters";
 import { usePresence } from "@/lib/hooks/use-presence";
 import { useLookups, useTasks, useWorkspaceMeta } from "@/lib/hooks/use-workspace-data";
+import { canEditProjectColumns } from "@/lib/queries/columns";
+import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { BoardSkeleton } from "./board-skeleton";
 import { BoardView } from "./board-view";
 import { CycleSelect, NewTaskButton, ProjectSwitcher } from "./board-header";
+import { EditColumnsSheet } from "./edit-columns-sheet";
 import { FiltersBar } from "./filters-bar";
 import { PresenceAvatars } from "./presence-avatars";
 
@@ -27,9 +32,25 @@ export function BoardPage({ projectId }: { projectId: string | null }) {
   const { filters, setFilters } = useBoardFilters();
   const { openNewTask } = useNewTask();
   const { viewers } = usePresence(`board:${projectId ?? "all"}`);
+  const [editColumnsOpen, setEditColumnsOpen] = useState(false);
+  const { data: canEditColumns = false } = useQuery({
+    queryKey: ["can-edit-columns", projectId],
+    enabled: Boolean(projectId),
+    queryFn: () => canEditProjectColumns(getBrowserSupabase(), projectId!),
+  });
+
+  useEffect(() => {
+    if (!projectId || !canEditColumns) return;
+    const onOpen = () => setEditColumnsOpen(true);
+    window.addEventListener(OPEN_EDIT_COLUMNS_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EDIT_COLUMNS_EVENT, onOpen);
+  }, [projectId, canEditColumns]);
 
   const project = projectId ? (projectById.get(projectId) ?? null) : null;
-  const statuses = useMemo(() => statusesForBoard(meta, projectId), [meta, projectId]);
+  const statuses = useMemo(
+    () => (projectId ? statusesForBoard(meta, projectId) : categoryColumnsForAllProjects()),
+    [meta, projectId],
+  );
 
   const lanes = useMemo(() => {
     const clientIdOfProject = (id: string) => projectById.get(id)?.clientId ?? null;
@@ -39,8 +60,12 @@ export function BoardPage({ projectId }: { projectId: string | null }) {
       activeCycleId: meta.cycles.find((c) => c.status === "active")?.id ?? null,
       clientIdOfProject,
     });
-    return buildLanes(filtered, filters.group, { team, clients: meta.clients, clientIdOfProject });
-  }, [tasks, projectId, filters, me?.id, meta.cycles, meta.clients, projectById, team]);
+    // All-projects board groups by category buckets, not per-project column ids.
+    const forLanes = projectId
+      ? filtered
+      : filtered.map((t) => ({ ...t, statusId: categoryBucketId(meta, t.statusId) }));
+    return buildLanes(forLanes, filters.group, { team, clients: meta.clients, clientIdOfProject });
+  }, [tasks, projectId, filters, me?.id, meta.cycles, meta.clients, meta.statuses, projectById, team]);
 
   const loading = metaLoading || tasksLoading;
   const error = metaError ?? tasksError;
@@ -55,6 +80,21 @@ export function BoardPage({ projectId }: { projectId: string | null }) {
         <CycleSelect value={filters.cycle} onChange={(cycle) => setFilters({ cycle })} cycles={meta.cycles} />
         <div className="ml-auto flex items-center gap-3">
           <PresenceAvatars viewers={viewers} />
+          {projectId && canEditColumns ? (
+            <Button variant="outline" className="h-10 rounded-xl" onClick={() => setEditColumnsOpen(true)}>
+              <Settings2 aria-hidden /> Edit columns
+            </Button>
+          ) : null}
+          {projectId && !canEditColumns ? (
+            <p className="hidden text-xs text-muted-foreground sm:block" title="Columns are managed by project admins">
+              Columns locked
+            </p>
+          ) : null}
+          {projectId ? (
+            <Button variant="ghost" size="sm" className="hidden rounded-xl md:inline-flex" nativeButton={false} render={<Link href={`/projects/${projectId}/settings`} />}>
+              Settings
+            </Button>
+          ) : null}
           <NewTaskButton onClick={() => openNewTask({ projectId: projectId ?? undefined })} />
         </div>
       </div>
@@ -90,6 +130,9 @@ export function BoardPage({ projectId }: { projectId: string | null }) {
           />
         </>
       )}
+      {projectId ? (
+        <EditColumnsSheet open={editColumnsOpen} onOpenChange={setEditColumnsOpen} projectId={projectId} />
+      ) : null}
     </div>
   );
 }

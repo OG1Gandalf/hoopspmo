@@ -73,7 +73,10 @@ export function BacklogPage() {
   );
 
   const planning = pickPlanningCycle(meta.cycles);
-  const ideasStatus = meta.statuses.find((s) => s.projectId === null && s.name === "Ideas");
+  // Prefer a column named Ideas in the first active project; else first todo column.
+  const ideasStatus =
+    meta.statuses.find((s) => s.projectId === meta.projects[0]?.id && s.name === "Ideas") ??
+    meta.statuses.find((s) => s.projectId === meta.projects[0]?.id && s.category === "todo");
   const defaultProject = meta.projects.find((p) => p.status === "active") ?? meta.projects[0];
 
   const backlog = useMemo(

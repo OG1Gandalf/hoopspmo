@@ -48,13 +48,16 @@ export type TeamMember = {
 
 export type WorkflowStatus = {
   id: string;
-  projectId: string | null;
+  /** Per-project board column (legacy workspace-default rows no longer exist). */
+  projectId: string;
   name: string;
   emoji: string | null;
   color: string;
-  position: number;
+  /** Fractional index (text collate C). */
+  position: string;
   category: StatusCategory;
   wipLimit: number | null;
+  showsOnCalendar?: boolean;
 };
 
 export type Client = {
