@@ -207,10 +207,14 @@ export function TeamPage() {
       // Keep viewing the current team. Creating a workspace must never hide
       // existing clients/projects by auto-switching to the empty new team.
       await createWorkspace(getBrowserSupabase(), newWorkspaceName.trim());
-      await switchWorkspace(workspace.id);
+      const pinned = await switchWorkspace(workspace.id);
+      if (!pinned.ok) {
+        toast.error(pinned.error);
+        return;
+      }
       setNewWorkspaceName("");
       toast.success("Team created — your current clients and projects are unchanged", {
-        description: "Switch teams below when you want to open the new empty team.",
+        description: "Use the team switcher in the top bar or below when you want to open the new team.",
       });
       startTransition(() => {
         window.location.assign("/team");

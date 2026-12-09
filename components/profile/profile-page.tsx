@@ -13,6 +13,7 @@ import {
   saveNotificationPrefs,
   saveProfileDetails,
 } from "@/app/actions/profile";
+import { switchWorkspace } from "@/app/actions/workspace";
 import { BadgeIcon } from "@/components/fun/badge-icon";
 import { useIdentity } from "@/components/identity/identity-provider";
 import { AvatarEditor } from "@/components/profile/avatar-editor";
@@ -53,7 +54,8 @@ export function ProfilePage({
   lastSignInAt: string | null;
 }) {
   const router = useRouter();
-  const { me } = useIdentity();
+  const { me, workspace, myWorkspaces } = useIdentity();
+  const [switchingTeam, startSwitchTeam] = useTransition();
   const { tasks } = useTasks();
   const { statusById } = useLookups();
   const { badges, byUser } = useBadges();
@@ -349,6 +351,60 @@ export function ProfilePage({
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl bg-card p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-extrabold">My teams</h2>
+            <p className="text-xs text-muted-foreground">
+              Every team keeps its own clients and projects. Switch anytime — nothing is ever deleted.
+            </p>
+          </div>
+        </div>
+        <ul className="space-y-1.5">
+          {myWorkspaces.map((ws) => {
+            const current = ws.id === workspace.id;
+            return (
+              <li
+                key={ws.id}
+                className={cn(
+                  "flex items-center gap-2 rounded-xl border px-3 py-2 text-sm",
+                  current ? "border-foreground/20 bg-muted/40" : "border-border",
+                )}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{ws.name}</p>
+                  <p className="text-xs capitalize text-muted-foreground">
+                    {ws.role}
+                    {current ? " · viewing now" : ""}
+                  </p>
+                </div>
+                {current ? null : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="rounded-xl"
+                    disabled={switchingTeam}
+                    onClick={() =>
+                      void switchWorkspace(ws.id).then((res) => {
+                        if (!res.ok) {
+                          toast.error(res.error);
+                          return;
+                        }
+                        startSwitchTeam(() => {
+                          window.location.reload();
+                        });
+                      })
+                    }
+                  >
+                    Switch
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <section className="space-y-4 rounded-2xl bg-card p-5 shadow-xs">

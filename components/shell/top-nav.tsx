@@ -18,6 +18,7 @@ import { IdentitySwitcher } from "./identity-switcher";
 import { Logo } from "./logo";
 import { isActive, NAV_ITEMS } from "./nav-items";
 import { ThemeToggle } from "./theme-toggle";
+import { WorkspaceSwitcher } from "./workspace-switcher";
 
 /** White round icon button, as in the reference dashboard. */
 export const circleButton =
@@ -36,10 +37,11 @@ export function TopNav() {
   return (
     <header className="sticky top-0 z-30 bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-[4.5rem] w-full max-w-[1800px] items-center gap-3 px-4 md:px-8">
-        <div className="flex flex-1 items-center">
-          <Link href="/home" aria-label="Hoops home" className="rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <div className="flex flex-1 items-center gap-2.5 min-w-0">
+          <Link href="/home" aria-label="Hoops home" className="shrink-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <Logo />
           </Link>
+          <WorkspaceSwitcher />
         </div>
 
         <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">

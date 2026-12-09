@@ -19,7 +19,7 @@ import { TeamPulse } from "./team-pulse";
 import { ThisWeek } from "./this-week";
 
 export function MyDayView() {
-  const { me, team, workspace, ready } = useIdentity();
+  const { me, team, workspace, myWorkspaces, ready } = useIdentity();
   const today = useToday();
   const { hour } = nowInTimeZone(workspace.timezone);
   const { meta } = useWorkspaceMeta();
@@ -70,12 +70,20 @@ export function MyDayView() {
           <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">
             {greeting.text}, {me.full_name.split(" ")[0]}
           </h1>
-          <p className="mt-1 text-sm font-medium text-muted-foreground">{format(parseISO(today), "EEEE, d MMMM")}</p>
+          <p className="mt-1 text-sm font-medium text-muted-foreground">
+            {workspace.name} · {format(parseISO(today), "EEEE, d MMMM")}
+          </p>
         </div>
         <p className="rounded-full bg-card px-3.5 py-1.5 text-sm font-bold shadow-xs ring-1 ring-border" title="Consecutive days with a standup">
           {me.current_streak}-day streak
         </p>
       </header>
+
+      {meta.projects.length === 0 && myWorkspaces.length > 1 ? (
+        <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-xs">
+          You&apos;re viewing <span className="font-semibold text-foreground">{workspace.name}</span>, which has no projects yet. Your other teams ({myWorkspaces.length - 1}) and projects are safe — use the team switcher in the top bar to switch back anytime.
+        </p>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
