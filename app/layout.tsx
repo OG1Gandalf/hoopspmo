@@ -13,6 +13,15 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: { default: "Hoops", template: "%s · Hoops" },
   description: "Project management for a small digital marketing agency.",
+  applicationName: "Hoops",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  appleWebApp: { capable: true, title: "Hoops", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
